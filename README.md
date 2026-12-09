@@ -12,7 +12,7 @@ A private travel-photo journal built with Next.js, Google Maps, and Supabase. Si
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local` and fill in the values below.
-3. In the Supabase Dashboard, open **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql), and make sure Email authentication is enabled under **Authentication → Providers**.
+3. In the Supabase Dashboard, open **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql), and make sure Email authentication is enabled under **Authentication → Providers**. The SQL can be safely rerun if setup needs repair.
 4. In Supabase **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` (and add any deployed URL to the redirect URLs).
 5. In Google Cloud Console, enable the Maps JavaScript API, create an API key, and restrict it to your app's HTTP referrers (for local development, `http://localhost:3000/*`).
 6. Start the app with `npm run dev`, then open [http://localhost:3000](http://localhost:3000).

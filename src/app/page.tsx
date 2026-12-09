@@ -23,10 +23,10 @@ const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
+  return new Intl.DateTimeFormat("ja-JP", {
     day: "numeric",
     year: "numeric",
+    month: "long",
   }).format(new Date(value));
 }
 
@@ -74,26 +74,26 @@ function LocationMap({
 }) {
   if (!googleMapsKey) {
     return (
-      <div className="map-placeholder" role="img" aria-label="Map preview of central Tokyo">
+      <div className="map-placeholder" role="img" aria-label="東京周辺の地図プレビュー">
         <div className="map-grid" />
         <div className="map-water" />
         <div className="map-road road-one" />
         <div className="map-road road-two" />
         <div className="map-road road-three" />
-        <div className="map-park"><span>YOYOGI PARK</span></div>
+        <div className="map-park"><span>代々木公園</span></div>
         <div className="map-river" />
-        <div className="map-place place-one">SHINJUKU</div>
-        <div className="map-place place-two">SHIBUYA</div>
-        <div className="map-place place-three">CHIYODA</div>
+        <div className="map-place place-one">新宿</div>
+        <div className="map-place place-two">渋谷</div>
+        <div className="map-place place-three">千代田</div>
         <div className="map-preview-pin"><AppIcon name="pin" size={27} /></div>
-        <div className="map-zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
-        <div className="map-attribution">Map preview · Connect a Google Maps key to explore</div>
+        <div className="map-zoom"><button aria-label="拡大">+</button><button aria-label="縮小">−</button></div>
+        <div className="map-attribution">地図のプレビュー · Google Maps APIキーを設定すると利用できます</div>
       </div>
     );
   }
 
   return (
-    <APIProvider apiKey={googleMapsKey}>
+    <APIProvider apiKey={googleMapsKey} language="ja" region="JP">
       <Map
         defaultCenter={initialCenter}
         defaultZoom={12}
@@ -113,14 +113,14 @@ function LocationMap({
           <Marker
             key={photo.id}
             position={{ lat: photo.latitude, lng: photo.longitude }}
-            title={photo.caption || "Travel photo"}
+            title={photo.caption || "旅行の写真"}
             onClick={() => onPhotoSelect(photo)}
           />
         ))}
         {selectedLocation && (
           <Marker
             position={selectedLocation}
-            title="Selected location"
+            title="選択中の地点"
             icon={{
               path: google.maps.SymbolPath.CIRCLE,
               scale: 9,
@@ -163,7 +163,7 @@ export default function Home() {
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      if (error) setErrorMessage(error.message);
+      if (error) setErrorMessage(`ログイン状態を確認できませんでした: ${error.message}`);
       setUser(data.session?.user ?? null);
       setAuthReady(true);
     });
@@ -194,7 +194,7 @@ export default function Home() {
 
       if (!active) return;
       if (error) {
-        setErrorMessage(`Could not load your photos: ${error.message}`);
+        setErrorMessage(`写真を読み込めませんでした: ${error.message}`);
         return;
       }
 
@@ -204,7 +204,7 @@ export default function Home() {
             .from("travel-photos")
             .createSignedUrl(photo.storage_path, 3600);
           if (signedError) {
-            setErrorMessage(`Could not open a saved photo: ${signedError.message}`);
+            setErrorMessage(`保存した写真を開けませんでした: ${signedError.message}`);
             return null;
           }
           return { ...photo, signedUrl: signed.signedUrl } as Photo;
@@ -231,13 +231,13 @@ export default function Home() {
 
     setBusy(false);
     if (result.error) {
-      setErrorMessage(result.error.message);
+      setErrorMessage(`認証に失敗しました: ${result.error.message}`);
       return;
     }
     if (authMode === "sign-up" && !result.data.session) {
-      setNotice("Check your inbox to confirm your email, then sign in.");
+      setNotice("確認メールを受信トレイで確認し、メールアドレスを認証してからログインしてください。");
     } else {
-      setNotice("You’re signed in. Your travel memories are ready.");
+      setNotice("ログインしました。旅の思い出をご覧いただけます。");
     }
     setAuthMode(null);
     setPassword("");
@@ -246,18 +246,18 @@ export default function Home() {
   async function handleSignOut() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
-    if (error) setErrorMessage(error.message);
+    if (error) setErrorMessage(`ログアウトできませんでした: ${error.message}`);
   }
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !user || !uploadFile || !selectedLocation) return;
     if (!allowedTypes.includes(uploadFile.type)) {
-      setErrorMessage("Choose a JPEG, PNG, or WebP image.");
+      setErrorMessage("JPEG、PNG、WebP形式の画像を選択してください。");
       return;
     }
     if (uploadFile.size > maxFileSize) {
-      setErrorMessage("Photos must be 10 MB or smaller.");
+      setErrorMessage("写真のサイズは10 MB以下にしてください。");
       return;
     }
 
@@ -276,7 +276,7 @@ export default function Home() {
 
     if (uploadError) {
       setBusy(false);
-      setErrorMessage(`Photo upload failed: ${uploadError.message}`);
+      setErrorMessage(`写真をアップロードできませんでした: ${uploadError.message}`);
       return;
     }
 
@@ -295,8 +295,8 @@ export default function Home() {
       setBusy(false);
       setErrorMessage(
         cleanupError
-          ? `Photo details could not be saved (${insertError.message}); the uploaded file could not be removed (${cleanupError.message}).`
-          : `Photo details could not be saved: ${insertError.message}`,
+          ? `写真の情報を保存できませんでした（${insertError.message}）。アップロードしたファイルの削除にも失敗しました（${cleanupError.message}）。`
+          : `写真の情報を保存できませんでした: ${insertError.message}`,
       );
       return;
     }
@@ -305,7 +305,7 @@ export default function Home() {
     setShowUploader(false);
     setCaption("");
     setUploadFile(null);
-    setNotice("Memory saved to your map.");
+    setNotice("思い出を地図に保存しました。");
     setRefreshKey((key) => key + 1);
   }
 
@@ -320,38 +320,37 @@ export default function Home() {
   return (
     <main className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="Wanderlog home">
+        <a className="brand" href="#" aria-label="roamnotes ホーム">
           <span className="brand-mark"><AppIcon name="pin" size={22} /></span>
           <span className="brand-name">roam<span>notes</span></span>
         </a>
 
-        <div className="sidebar-label">YOUR JOURNAL</div>
+        <div className="sidebar-label">あなたの旅の記録</div>
         <button className="nav-item nav-item-active" type="button">
-          <AppIcon name="compass" size={19} /><span>My map</span>
+          <AppIcon name="compass" size={19} /><span>マップ</span>
           <span className="nav-count">{savedCount}</span>
         </button>
         <div className="sidebar-divider" />
         <div className="collection-heading">
-          <span className="sidebar-label">COLLECTION</span>
-          <span className="collection-year">2026</span>
+          <span className="sidebar-label">コレクション</span>
         </div>
         <button className="collection-item" type="button" onClick={() => setActivePhoto(null)}>
-          <span className="collection-dot" /><span>All memories</span><span className="collection-count">{savedCount}</span>
+          <span className="collection-dot" /><span>すべての思い出</span><span className="collection-count">{savedCount}</span>
         </button>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
             <span className="tip-icon">✳</span>
-            <p>Every place has a story.<br /><strong>Keep yours close.</strong></p>
+            <p>訪れた場所には物語がある。<br /><strong>大切な思い出を残そう。</strong></p>
           </div>
           {user ? (
             <div className="profile-row">
               <span className="avatar">{(user.email?.[0] ?? "Y").toUpperCase()}</span>
               <span className="profile-email">{user.email}</span>
-              <button className="sign-out" type="button" onClick={handleSignOut}>Sign out</button>
+              <button className="sign-out" type="button" onClick={handleSignOut}>ログアウト</button>
             </div>
           ) : (
             <button className="sidebar-login" type="button" onClick={() => setAuthMode("sign-in")}>
-              <span className="avatar">Y</span><span>Sign in to sync your map</span>
+              <span className="avatar">Y</span><span>ログインしてマップを保存</span>
             </button>
           )}
         </div>
@@ -359,23 +358,23 @@ export default function Home() {
 
       <section className="workspace">
         <header className="topbar">
-          <div className="breadcrumb"><span>My journal</span><span className="breadcrumb-slash">/</span><strong>All memories</strong></div>
+          <div className="breadcrumb"><span>旅の記録</span><span className="breadcrumb-slash">/</span><strong>すべての思い出</strong></div>
           <div className="topbar-actions">
-            <span className="privacy-label"><span className="privacy-dot" /> Private journal</span>
+            <span className="privacy-label"><span className="privacy-dot" /> 自分だけの記録</span>
             {user ? (
               <button className="primary-button" type="button" onClick={() => {
                 setErrorMessage("");
                 if (!selectedLocation) {
-                  setNotice("Tap a spot on the map first, then add a photo there.");
+                  setNotice("先に地図上の場所を選び、そこに写真を追加してください。");
                   return;
                 }
                 setShowUploader(true);
               }}>
-                <AppIcon name="camera" size={17} /> Add a memory
+                <AppIcon name="camera" size={17} /> 思い出を追加
               </button>
             ) : (
               <button className="primary-button" type="button" onClick={() => setAuthMode("sign-in")}>
-                Sign in <AppIcon name="arrow" size={16} />
+                ログイン <AppIcon name="arrow" size={16} />
               </button>
             )}
           </div>
@@ -384,11 +383,11 @@ export default function Home() {
         <div className="content">
           <div className="intro-row">
             <div>
-              <p className="eyebrow">YOUR WORLD, IN MOMENTS</p>
-              <h1>A map of <em>memories.</em></h1>
-              <p className="intro-copy">Pin the places that stay with you.</p>
+              <p className="eyebrow">旅の記憶を、ひとつずつ</p>
+              <h1>思い出を、<em>地図に。</em></h1>
+              <p className="intro-copy">心に残る場所を、写真と一緒に記録しよう。</p>
             </div>
-            <div className="memory-total"><span>{String(savedCount).padStart(2, "0")}</span><small>{savedCount === 1 ? "MEMORY" : "MEMORIES"} SAVED</small></div>
+            <div className="memory-total"><span>{String(savedCount).padStart(2, "0")}</span><small>保存した思い出</small></div>
           </div>
 
           {(setupNeeded || !googleMapsKey) && (
@@ -396,8 +395,8 @@ export default function Home() {
               <span className="setup-icon">i</span>
               <span>
                 {setupNeeded
-                  ? <>{!supabase && "Supabase is not configured. "}{!googleMapsKey && "Google Maps is not configured. "}Add public values in <code>.env.local</code>; see <strong>README.md</strong>.</>
-                  : <>Your map preview is ready. Add <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> in <code>.env.local</code> to explore and pick locations.</>}
+                  ? <>{!supabase && "Supabaseが設定されていません。 "}{!googleMapsKey && "Google Mapsが設定されていません。 "}<code>.env.local</code>に公開用の設定値を追加してください。詳しくは<strong>README.md</strong>をご覧ください。</>
+                  : <>地図のプレビューを表示しています。地図を操作して場所を選ぶには、<code>.env.local</code>に<code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code>を設定してください。</>}
               </span>
             </div>
           )}
@@ -405,15 +404,15 @@ export default function Home() {
           {errorMessage && <div className="inline-error" role="alert">{errorMessage}</div>}
 
           <div className="map-layout">
-            <section className="map-panel" aria-label="Travel map">
+            <section className="map-panel" aria-label="旅行の地図">
               <div className="map-toolbar">
-                <div className="map-toolbar-title"><span className="live-dot" /> WORLD MAP <span className="map-toolbar-separator">·</span> <span className="map-location-label">{selectedLocation ? "LOCATION SELECTED" : "TOKYO, JAPAN"}</span></div>
+                <div className="map-toolbar-title"><span className="live-dot" /> 地図 <span className="map-toolbar-separator">·</span> <span className="map-location-label">{selectedLocation ? "場所を選択中" : "東京、日本"}</span></div>
                 <button className="map-action" type="button" onClick={() => {
                   setSelectedLocation(initialCenter);
                   setActivePhoto(null);
-                  setNotice("Tokyo selected. Add a memory to save it.");
+                  setNotice("東京を選択しました。写真を追加して思い出を保存できます。");
                 }}>
-                  <AppIcon name="pin" size={15} /> <span>Choose Tokyo</span>
+                  <AppIcon name="pin" size={15} /> <span>東京を選択</span>
                 </button>
               </div>
               <div className="map-canvas">
@@ -423,29 +422,29 @@ export default function Home() {
                   onLocationSelect={(location) => {
                     setSelectedLocation(location);
                     setActivePhoto(null);
-                    setNotice("Spot selected. Sign in and add a photo to save this memory.");
+                    setNotice("場所を選択しました。ログインして写真を追加すると、思い出を保存できます。");
                   }}
                   onPhotoSelect={choosePhoto}
                 />
-                <div className="map-hint"><span className="hint-pin"><AppIcon name="pin" size={15} /></span><span>Click anywhere to pin a memory</span></div>
+                <div className="map-hint"><span className="hint-pin"><AppIcon name="pin" size={15} /></span><span>地図をクリックして場所を選択</span></div>
                 {activePhoto && (
                   <div className="photo-popover">
-                    <button className="popover-close" type="button" aria-label="Close photo details" onClick={() => setActivePhoto(null)}><AppIcon name="close" size={15} /></button>
-                    <Image src={activePhoto.signedUrl} alt={activePhoto.caption || "Travel memory"} width={150} height={96} unoptimized />
-                    <div className="popover-caption">{activePhoto.caption || "A moment worth remembering"}</div>
+                    <button className="popover-close" type="button" aria-label="写真の詳細を閉じる" onClick={() => setActivePhoto(null)}><AppIcon name="close" size={15} /></button>
+                    <Image src={activePhoto.signedUrl} alt={activePhoto.caption || "旅の思い出"} width={150} height={96} unoptimized />
+                    <div className="popover-caption">{activePhoto.caption || "忘れたくないひととき"}</div>
                     <div className="popover-date">{formatDate(activePhoto.inserted_at)}</div>
                   </div>
                 )}
               </div>
               <div className="map-footer">
-                <span><span className="legend-dot" /> Your memories</span>
-                <span className="map-footer-note">Only you can see your saved places</span>
+                <span><span className="legend-dot" /> あなたの思い出</span>
+                <span className="map-footer-note">保存した場所はあなただけが見られます</span>
               </div>
             </section>
 
             <aside className="memories-panel">
               <div className="memories-heading">
-                <div><p className="eyebrow">THE LITTLE THINGS</p><h2>Recent memories</h2></div>
+                <div><p className="eyebrow">旅のひとコマ</p><h2>最近の思い出</h2></div>
                 <span className="memories-number">{String(savedCount).padStart(2, "0")}</span>
               </div>
 
@@ -460,7 +459,7 @@ export default function Home() {
                     >
                       <Image src={photo.signedUrl} alt="" width={56} height={56} unoptimized className="memory-thumb" />
                       <span className="memory-card-copy">
-                        <strong>{photo.caption || "A moment worth remembering"}</strong>
+                        <strong>{photo.caption || "忘れたくないひととき"}</strong>
                         <span><AppIcon name="pin" size={12} /> {photo.latitude.toFixed(3)}, {photo.longitude.toFixed(3)}</span>
                         <small>{formatDate(photo.inserted_at)}</small>
                       </span>
@@ -475,29 +474,29 @@ export default function Home() {
                     <span className="empty-hill hill-front" />
                     <span className="empty-pin"><AppIcon name="pin" size={20} /></span>
                   </div>
-                  <h3>Your story starts here</h3>
-                  <p>Drop a pin on a place you love. Add a photo and let the memories find their way onto your map.</p>
+                  <h3>ここから旅の記録が始まります</h3>
+                  <p>お気に入りの場所にピンを立て、写真を追加して、地図に思い出を残しましょう。</p>
                   {!user && (
-                    <button className="text-button" type="button" onClick={() => setAuthMode("sign-up")}>Create your journal <AppIcon name="arrow" size={15} /></button>
+                    <button className="text-button" type="button" onClick={() => setAuthMode("sign-up")}>アカウントを作成 <AppIcon name="arrow" size={15} /></button>
                   )}
                   {user && !showUploader && (
                     <button className="text-button" type="button" onClick={() => {
                       if (!selectedLocation) {
-                        setNotice("Tap a spot on the map first, then add a photo there.");
+                        setNotice("先に地図上の場所を選び、そこに写真を追加してください。");
                       } else {
                         setShowUploader(true);
                       }
-                    }}>Add your first photo <AppIcon name="arrow" size={15} /></button>
+                    }}>最初の写真を追加 <AppIcon name="arrow" size={15} /></button>
                   )}
                 </div>
               )}
               <div className="memories-footer">
-                <span>One day, all these dots will be a story.</span>
+                <span>いつか、このピンがあなただけの物語に。</span>
                 <span className="footer-sparkle">✳</span>
               </div>
             </aside>
           </div>
-          <footer className="page-footer"><span>Made for the places that made you.</span><span>YOUR JOURNAL, YOURS ONLY <span className="footer-lock">·</span></span></footer>
+          <footer className="page-footer"><span>心に残る場所のための旅の記録。</span><span>あなただけのプライベートマップ <span className="footer-lock">·</span></span></footer>
         </div>
       </section>
 
@@ -506,23 +505,23 @@ export default function Home() {
           if (event.target === event.currentTarget) setAuthMode(null);
         }}>
           <section className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-            <button className="dialog-close" type="button" aria-label="Close" onClick={() => setAuthMode(null)}><AppIcon name="close" /></button>
+            <button className="dialog-close" type="button" aria-label="閉じる" onClick={() => setAuthMode(null)}><AppIcon name="close" /></button>
             <span className="dialog-mark"><AppIcon name="pin" size={23} /></span>
-            <p className="eyebrow">YOUR JOURNAL AWAITS</p>
-            <h2 id="auth-title">{authMode === "sign-in" ? "Welcome back." : "Start collecting moments."}</h2>
-            <p className="dialog-copy">{authMode === "sign-in" ? "Sign in to see the places you’ve saved." : "Create a private map for the places you love."}</p>
+            <p className="eyebrow">あなただけの旅の記録</p>
+            <h2 id="auth-title">{authMode === "sign-in" ? "おかえりなさい。" : "旅の思い出を残そう。"}</h2>
+            <p className="dialog-copy">{authMode === "sign-in" ? "ログインして、保存した場所を見てみましょう。" : "お気に入りの場所を記録する、あなただけの地図を作りましょう。"}</p>
             <form className="dialog-form" onSubmit={handleAuth}>
-              <label htmlFor="email">Email address</label>
+              <label htmlFor="email">メールアドレス</label>
               <input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">パスワード</label>
               <input id="password" type="password" autoComplete={authMode === "sign-in" ? "current-password" : "new-password"} minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <button className="primary-button dialog-submit" type="submit" disabled={busy || setupNeeded}>{busy ? "One moment…" : authMode === "sign-in" ? "Sign in" : "Create account"} <AppIcon name="arrow" size={16} /></button>
+              <button className="primary-button dialog-submit" type="submit" disabled={busy || setupNeeded}>{busy ? "処理中…" : authMode === "sign-in" ? "ログイン" : "アカウントを作成"} <AppIcon name="arrow" size={16} /></button>
             </form>
-            {setupNeeded && <p className="dialog-hint">Add your Supabase URL and anon key to <code>.env.local</code> first.</p>}
+            {setupNeeded && <p className="dialog-hint">先にSupabaseのURLと公開キーを<code>.env.local</code>に設定してください。</p>}
             <p className="dialog-switch">
-              {authMode === "sign-in" ? "New to roamnotes?" : "Already have a journal?"}{" "}
+              {authMode === "sign-in" ? "初めてご利用ですか？" : "すでにアカウントをお持ちですか？"}{" "}
               <button type="button" onClick={() => setAuthMode(authMode === "sign-in" ? "sign-up" : "sign-in")}>
-                {authMode === "sign-in" ? "Create an account" : "Sign in"}
+                {authMode === "sign-in" ? "新規登録" : "ログイン"}
               </button>
             </p>
           </section>
@@ -534,25 +533,25 @@ export default function Home() {
           if (event.target === event.currentTarget) setShowUploader(false);
         }}>
           <section className="dialog-card upload-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-title">
-            <button className="dialog-close" type="button" aria-label="Close" onClick={() => setShowUploader(false)}><AppIcon name="close" /></button>
+            <button className="dialog-close" type="button" aria-label="閉じる" onClick={() => setShowUploader(false)}><AppIcon name="close" /></button>
             <span className="dialog-mark"><AppIcon name="camera" size={22} /></span>
-            <p className="eyebrow">SAVE THIS MOMENT</p>
-            <h2 id="upload-title">A place to remember.</h2>
-            <p className="dialog-copy">Your pin is set at {selectedLocation?.lat.toFixed(4)}, {selectedLocation?.lng.toFixed(4)}.</p>
+            <p className="eyebrow">この瞬間を記録する</p>
+            <h2 id="upload-title">思い出の場所を残そう。</h2>
+            <p className="dialog-copy">選択した場所: {selectedLocation?.lat.toFixed(4)}, {selectedLocation?.lng.toFixed(4)}</p>
             <form className="dialog-form" onSubmit={handleUpload}>
-              <label htmlFor="photo-caption">A little note <span className="optional-label">OPTIONAL</span></label>
-              <input id="photo-caption" type="text" maxLength={140} placeholder="The best afternoon in Kyoto…" value={caption} onChange={(event) => setCaption(event.target.value)} />
-              <label htmlFor="photo-file">Choose a photo</label>
+              <label htmlFor="photo-caption">ひとことメモ <span className="optional-label">任意</span></label>
+              <input id="photo-caption" type="text" maxLength={140} placeholder="京都で過ごした最高の午後…" value={caption} onChange={(event) => setCaption(event.target.value)} />
+              <label htmlFor="photo-file">写真を選択</label>
               <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} required />
-              <p className="upload-hint">JPEG, PNG or WebP · Up to 10 MB</p>
+              <p className="upload-hint">JPEG、PNG、WebP形式 · 10 MBまで</p>
               <button className="primary-button dialog-submit" type="submit" disabled={busy || !uploadFile}>
-                <AppIcon name="upload" size={17} /> {busy ? "Saving your memory…" : "Save memory"}
+                <AppIcon name="upload" size={17} /> {busy ? "保存しています…" : "思い出を保存"}
               </button>
             </form>
           </section>
         </div>
       )}
-      <span className="sr-only" aria-live="polite">{authReady ? "" : "Loading your journal"}</span>
+      <span className="sr-only" aria-live="polite">{authReady ? "" : "旅の記録を読み込み中"}</span>
     </main>
   );
 }

@@ -1,4 +1,4 @@
--- Run this once in your Supabase project's SQL Editor.
+-- Run this in your Supabase project's SQL Editor. It is safe to rerun.
 create table if not exists public.photos (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -11,22 +11,29 @@ create table if not exists public.photos (
 
 alter table public.photos enable row level security;
 
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.photos to authenticated;
+
+drop policy if exists "Users can read their own photos" on public.photos;
 create policy "Users can read their own photos"
   on public.photos for select
   to authenticated
   using ((select auth.uid()) = user_id);
 
+drop policy if exists "Users can add their own photos" on public.photos;
 create policy "Users can add their own photos"
   on public.photos for insert
   to authenticated
   with check ((select auth.uid()) = user_id);
 
+drop policy if exists "Users can update their own photos" on public.photos;
 create policy "Users can update their own photos"
   on public.photos for update
   to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
+drop policy if exists "Users can delete their own photos" on public.photos;
 create policy "Users can delete their own photos"
   on public.photos for delete
   to authenticated
@@ -45,6 +52,7 @@ set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "Users can view their own travel photos" on storage.objects;
 create policy "Users can view their own travel photos"
   on storage.objects for select
   to authenticated
@@ -53,6 +61,7 @@ create policy "Users can view their own travel photos"
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
+drop policy if exists "Users can upload their own travel photos" on storage.objects;
 create policy "Users can upload their own travel photos"
   on storage.objects for insert
   to authenticated
@@ -61,6 +70,7 @@ create policy "Users can upload their own travel photos"
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
+drop policy if exists "Users can update their own travel photos" on storage.objects;
 create policy "Users can update their own travel photos"
   on storage.objects for update
   to authenticated
@@ -73,6 +83,7 @@ create policy "Users can update their own travel photos"
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
+drop policy if exists "Users can delete their own travel photos" on storage.objects;
 create policy "Users can delete their own travel photos"
   on storage.objects for delete
   to authenticated
