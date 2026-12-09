@@ -22,6 +22,7 @@ const maxFileSize = 10 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
+// 写真の保存日時を、日本語の年月日表示に整形する。
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("ja-JP", {
     day: "numeric",
@@ -61,6 +62,7 @@ function AppIcon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg {...shared}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
+// APIキーの有無に応じて、プレビューまたは操作可能なGoogleマップを表示する。
 function LocationMap({
   photos,
   selectedLocation,
@@ -350,7 +352,7 @@ export default function Home() {
             </div>
           ) : (
             <button className="sidebar-login" type="button" onClick={() => setAuthMode("sign-in")}>
-              <span className="avatar">Y</span><span>ログインしてマップを保存</span>
+              <span className="avatar">Y</span><span>ログイン</span>
             </button>
           )}
         </div>
