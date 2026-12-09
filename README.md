@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# roamnotes
 
-## Getting Started
+A private travel-photo journal built with Next.js, Google Maps, and Supabase. Sign in, choose a spot on the map, and save a photo and note there. Each account can only access its own photos and locations.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 20.9 or later
+- A [Supabase](https://supabase.com/) project
+- A Google Maps Platform API key with the **Maps JavaScript API** enabled and billing configured
+
+## Run locally
+
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and fill in the values below.
+3. In the Supabase Dashboard, open **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql), and make sure Email authentication is enabled under **Authentication → Providers**.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to `http://localhost:3000` (and add any deployed URL to the redirect URLs).
+5. In Google Cloud Console, enable the Maps JavaScript API, create an API key, and restrict it to your app's HTTP referrers (for local development, `http://localhost:3000/*`).
+6. Start the app with `npm run dev`, then open [http://localhost:3000](http://localhost:3000).
+
+```env
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your-google-maps-api-key
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The Supabase anon/publishable key and a referrer-restricted Google Maps browser key are intended for browser use. **Never put a Supabase `service_role` key in a `NEXT_PUBLIC_` variable or in this app.** Row-level security and private Storage policies in the SQL schema protect user data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## First launch and missing configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app opens to a Tokyo map preview so the empty state is visible before setup. Until a Google Maps key is configured, the preview is illustrative only and map clicks are unavailable; **Choose Tokyo** can still save a photo at the default Tokyo coordinates. Until both Supabase values are set, authentication and photo saving are disabled. The page shows which service is not configured and points back to this guide. Restart the dev server after changing `.env.local`.
 
-## Learn More
+When a user signs up with email confirmation enabled, they must follow the confirmation link before signing in. Saved images are stored in the private `travel-photos` bucket; the app generates short-lived signed URLs to display them.
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
